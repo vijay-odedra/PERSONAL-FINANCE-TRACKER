@@ -12,6 +12,9 @@ const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
 
+// Trust first reverse proxy (Render / Vercel / Nginx) so express-rate-limit reads client IP cleanly
+app.set('trust proxy', 1);
+
 // Security headers (allow Google OAuth popup postMessage communication)
 app.use(
   helmet({
