@@ -4,7 +4,6 @@ import { BarChart2, Eye, EyeOff, Loader2, Lock, Mail, X } from 'lucide-react';
 import { authAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -44,21 +43,6 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleGoogleSuccess = (data) => {
-    showToast(
-      data?.isNewUser
-        ? 'Account created with Google! Welcome to FinPulse.'
-        : 'Welcome back! Signed in with Google.',
-      'success'
-    );
-    navigate(from, { replace: true });
-  };
-
-  const handleGoogleError = (msg) => {
-    setError(msg);
-    showToast(msg, 'error');
   };
 
   const handleForgotSubmit = async (e) => {
@@ -167,21 +151,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Divider */}
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Or continue with
-          </span>
-          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-        </div>
-
-        <GoogleSignInButton
-          disabled={submitting}
-          onSuccess={handleGoogleSuccess}
-          onError={handleGoogleError}
-        />
-
         <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
           Don&apos;t have an account?{' '}
           <Link
@@ -213,8 +182,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleForgotSubmit} className="mt-4 space-y-4">
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Enter your registered email address. If your account is linked with Google, you can
-                also sign in directly using <strong>Continue with Google</strong>.
+                Enter your registered email address to request password recovery guidance.
               </p>
 
               {forgotError && (

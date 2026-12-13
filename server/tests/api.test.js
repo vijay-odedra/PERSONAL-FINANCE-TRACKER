@@ -1,4 +1,3 @@
-const { generateKeyPairSync } = require('node:crypto');
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
@@ -15,8 +14,6 @@ const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const Budget = require('../models/Budget');
 const Notification = require('../models/Notification');
-const googleAuthService = require('../services/googleAuthService');
-const ApiError = require('../utils/ApiError');
 
 let mongoServer;
 
@@ -422,212 +419,16 @@ describe('Personal Finance Tracker API', () => {
       .get('/api/notifications')
       .set('Authorization', `Bearer ${tokenA}`);
     assert.equal(emptyList.body.notifications.length, 0);
-  });
 
-  it('supports Google OAuth login, new registration, email account linking, and invalid token rejection', async () => {
-    const originalVerify = googleAuthService.verifyGoogleToken;
-    process.env.GOOGLE_CLIENT_ID = 'test-google-client-id.apps.googleusercontent.com';
+    // Forgot password validation & neutral response
+    const badForgot = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'invalid-email' });
+    assert.equal(badForgot.statusCode, 400);
 
-    try {
-      // Missing token rejected
-      const missingRes = await request(app).post('/api/auth/google').send({});
-      assert.equal(missingRes.statusCode, 400);
-
-      // Invalid Google token rejected
-      googleAuthService.verifyGoogleToken = async () => {
-        throw new ApiError(401, 'Invalid or expired Google credential.');
-      };
-      const invalidRes = await request(app)
-        .post('/api/auth/google')
-        .send({ credential: 'bad.jwt.token' });
-      assert.equal(invalidRes.statusCode, 401);
-
-      // 1. New Google user registration
-      googleAuthService.verifyGoogleToken = async () => ({
-        googleId: 'google-sub-1001',
-        email: 'google.new@example.com',
-        name: 'Priya Patel',
-        picture: 'https://example.com/priya.jpg',
-      });
-      const newGoogleRes = await request(app)
-        .post('/api/auth/google')
-        .send({ credential: 'valid-google-token-1' });
-      assert.equal(newGoogleRes.statusCode, 201);
-      assert.equal(newGoogleRes.body.isNewUser, true);
-      assert.ok(newGoogleRes.body.token);
-      assert.equal(newGoogleRes.body.user.authProvider, 'google');
-      assert.equal(newGoogleRes.body.user.hasGoogleLinked, true);
-      assert.equal(newGoogleRes.body.user.profilePicture, 'https://example.com/priya.jpg');
-
-      // Profile accessible with Google-issued JWT
-      const profRes = await request(app)
-        .get('/api/auth/profile')
-        .set('Authorization', `Bearer ${newGoogleRes.body.token}`);
-      assert.equal(profRes.statusCode, 200);
-      assert.equal(profRes.body.user.email, 'google.new@example.com');
-
-      // Google-only user attempting password login gets helpful 401
-      const passAttempt = await request(app)
-        .post('/api/auth/login')
-        .send({ email: 'google.new@example.com', password: 'SomePassword1!' });
-      assert.equal(passAttempt.statusCode, 401);
-
-      // 2. Existing Google user login (no duplicate user created)
-      const existingGoogleRes = await request(app)
-        .post('/api/auth/google')
-        .send({ accessToken: 'valid-access-token' });
-      assert.equal(existingGoogleRes.statusCode, 200);
-      assert.equal(existingGoogleRes.body.isNewUser, false);
-      const countAfter = await User.countDocuments({ email: 'google.new@example.com' });
-      assert.equal(countAfter, 1);
-
-      // 3. Existing local Email/Password user links Google account seamlessly
-      const localReg = await registerUser({
-        email: 'linked@example.com',
-        name: 'Local Name Preserved',
-      });
-      assert.equal(localReg.statusCode, 201);
-
-      // Create a transaction under local user before Google login
-      await request(app)
-        .post('/api/transactions')
-        .set('Authorization', `Bearer ${localReg.body.token}`)
-        .send({
-          title: 'Pre-existing Income',
-          type: 'income',
-          amount: 15000,
-          category: 'Salary',
-          paymentMethod: 'Bank Transfer',
-        });
-
-      googleAuthService.verifyGoogleToken = async () => ({
-        googleId: 'google-sub-2002',
-        email: 'linked@example.com',
-        name: 'Google Name Different',
-        picture: 'https://example.com/linked.jpg',
-      });
-
-      const linkedRes = await request(app)
-        .post('/api/auth/google')
-        .send({ credential: 'valid-google-token-2' });
-      assert.equal(linkedRes.statusCode, 200);
-      assert.equal(linkedRes.body.user.name, 'Local Name Preserved');
-      assert.equal(linkedRes.body.user.authProvider, 'both');
-      assert.equal(linkedRes.body.user.hasGoogleLinked, true);
-
-      // Verify local password login STILL works and data is preserved
-      const localLoginAgain = await request(app)
-        .post('/api/auth/login')
-        .send({ email: 'linked@example.com', password: 'Password123!' });
-      assert.equal(localLoginAgain.statusCode, 200);
-
-      const txCheck = await request(app)
-        .get('/api/transactions')
-        .set('Authorization', `Bearer ${linkedRes.body.token}`);
-      assert.equal(txCheck.statusCode, 200);
-      assert.equal(txCheck.body.transactions.length, 1);
-      assert.equal(txCheck.body.transactions[0].title, 'Pre-existing Income');
-
-      // Forgot password endpoint validation & neutral response
-      const badForgot = await request(app)
-        .post('/api/auth/forgot-password')
-        .send({ email: 'invalid-email' });
-      assert.equal(badForgot.statusCode, 400);
-
-      const okForgot = await request(app)
-        .post('/api/auth/forgot-password')
-        .send({ email: 'linked@example.com' });
-      assert.equal(okForgot.statusCode, 200);
-    } finally {
-      googleAuthService.verifyGoogleToken = originalVerify;
-    }
-  });
-
-  it('cryptographically verifies Firebase RS256 ID tokens for project finpulse-5cae1', async () => {
-    const originalFetch = global.fetch;
-    const prevProjectId = process.env.FIREBASE_PROJECT_ID;
-    process.env.FIREBASE_PROJECT_ID = 'finpulse-5cae1';
-
-    const { publicKey, privateKey } = generateKeyPairSync('rsa', {
-      modulusLength: 2048,
-      publicKeyEncoding: { type: 'spki', format: 'pem' },
-      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    });
-
-    global.fetch = async (url) => {
-      if (String(url).includes('securetoken@system.gserviceaccount.com')) {
-        return {
-          ok: true,
-          headers: new Map([['cache-control', 'public, max-age=3600']]),
-          json: async () => ({ 'test-kid-1': publicKey }),
-        };
-      }
-      throw new Error(`Unexpected fetch URL: ${url}`);
-    };
-
-    try {
-      const validFirebaseToken = jwt.sign(
-        {
-          sub: 'firebase-uid-999',
-          user_id: 'firebase-uid-999',
-          email: 'firebase.user@example.com',
-          email_verified: true,
-          name: 'Firebase Google User',
-          picture: 'https://example.com/fb-avatar.png',
-          firebase: {
-            identities: { 'google.com': ['google-oauth-sub-999'] },
-            sign_in_provider: 'google.com',
-          },
-        },
-        privateKey,
-        {
-          algorithm: 'RS256',
-          keyid: 'test-kid-1',
-          audience: 'finpulse-5cae1',
-          issuer: 'https://securetoken.google.com/finpulse-5cae1',
-          expiresIn: '1h',
-        }
-      );
-
-      const res = await request(app)
-        .post('/api/auth/google')
-        .send({ firebaseIdToken: validFirebaseToken });
-
-      assert.equal(res.statusCode, 201);
-      assert.equal(res.body.isNewUser, true);
-      assert.equal(res.body.user.email, 'firebase.user@example.com');
-      assert.equal(res.body.user.authProvider, 'google');
-      assert.equal(res.body.user.profilePicture, 'https://example.com/fb-avatar.png');
-      assert.ok(res.body.token);
-
-      // Wrong project audience must be rejected
-      const wrongAudToken = jwt.sign(
-        {
-          sub: 'firebase-uid-999',
-          email: 'firebase.user@example.com',
-          email_verified: true,
-        },
-        privateKey,
-        {
-          algorithm: 'RS256',
-          keyid: 'test-kid-1',
-          audience: 'wrong-project',
-          issuer: 'https://securetoken.google.com/finpulse-5cae1',
-          expiresIn: '1h',
-        }
-      );
-
-      const badRes = await request(app)
-        .post('/api/auth/google')
-        .send({ firebaseIdToken: wrongAudToken });
-      assert.equal(badRes.statusCode, 401);
-    } finally {
-      global.fetch = originalFetch;
-      if (prevProjectId === undefined) {
-        delete process.env.FIREBASE_PROJECT_ID;
-      } else {
-        process.env.FIREBASE_PROJECT_ID = prevProjectId;
-      }
-    }
+    const okForgot = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'notifA@example.com' });
+    assert.equal(okForgot.statusCode, 200);
   });
 });

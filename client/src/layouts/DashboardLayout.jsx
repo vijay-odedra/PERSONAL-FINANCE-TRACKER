@@ -44,7 +44,6 @@ function getInitials(name = '') {
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -122,19 +121,9 @@ export default function DashboardLayout() {
           className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/70 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-slate-700"
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            {user?.profilePicture && !avatarFailed ? (
-              <img
-                src={user.profilePicture}
-                alt={user?.name || 'User avatar'}
-                onError={() => setAvatarFailed(true)}
-                referrerPolicy="no-referrer"
-                className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-              />
-            ) : (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E0ECFF] text-xs font-bold text-[#1D6FEB] dark:bg-brand-600/25 dark:text-brand-300">
-                {initials}
-              </div>
-            )}
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E0ECFF] text-xs font-bold text-[#1D6FEB] dark:bg-brand-600/25 dark:text-brand-300">
+              {initials}
+            </div>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                 {user?.name || 'FinPulse User'}

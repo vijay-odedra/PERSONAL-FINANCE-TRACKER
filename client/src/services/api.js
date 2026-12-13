@@ -42,7 +42,6 @@ api.interceptors.response.use(
 export const authAPI = {
   register: (payload) => api.post('/auth/register', payload),
   login: (payload) => api.post('/auth/login', payload),
-  googleLogin: (payload) => api.post('/auth/google', payload),
   forgotPassword: (payload) => api.post('/auth/forgot-password', payload),
   getProfile: () => api.get('/auth/profile'),
   updateProfile: (payload) => api.put('/auth/profile', payload),

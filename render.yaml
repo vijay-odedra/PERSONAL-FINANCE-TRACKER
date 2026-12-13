@@ -15,9 +15,5 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
-      - key: FIREBASE_PROJECT_ID
-        value: finpulse-5cae1
-      - key: GOOGLE_CLIENT_ID
-        sync: false
       - key: CLIENT_URL
         sync: false

@@ -25,8 +25,8 @@ A production-ready **Personal Finance Tracker** built with React, Tailwind CSS, 
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 18, Vite, Tailwind CSS, React Router DOM, Context API, Axios, Recharts, Lucide Icons, Firebase Auth, jsPDF |
-| **Backend** | Node.js, Express.js, RESTful APIs, JWT (`jsonwebtoken`), `bcryptjs`, `google-auth-library`, Helmet, CORS, `express-rate-limit` |
+| **Frontend** | React 18, Vite, Tailwind CSS, React Router DOM, Context API, Axios, Recharts, Lucide Icons, jsPDF |
+| **Backend** | Node.js, Express.js, RESTful APIs, JWT (`jsonwebtoken`), `bcryptjs`, Helmet, CORS, `express-rate-limit` |
 | **Database** | MongoDB Atlas, Mongoose ODM |
 | **Testing** | Node Test Runner (`node --test`), Supertest, `mongodb-memory-server` |
 | **Deployment** | Frontend on Vercel, Backend on Render/Railway, Database on MongoDB Atlas |
@@ -93,7 +93,6 @@ NODE_ENV=development
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster-url>/personal_finance_tracker?retryWrites=true&w=majority
 JWT_SECRET=your_long_random_secret_key_here
 JWT_EXPIRES_IN=7d
-FIREBASE_PROJECT_ID=finpulse-5cae1
 CLIENT_URL=http://localhost:5173
 ```
 
@@ -121,12 +120,6 @@ Ensure `client/.env` points to your backend API (or rely on the Vite `/api` prox
 
 ```env
 VITE_API_URL=http://localhost:5000/api
-VITE_FIREBASE_API_KEY=your_firebase_web_api_key
-VITE_FIREBASE_AUTH_DOMAIN=finpulse-5cae1.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=finpulse-5cae1
-VITE_FIREBASE_STORAGE_BUCKET=finpulse-5cae1.firebasestorage.app
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
-VITE_FIREBASE_APP_ID=your_firebase_app_id
 ```
 
 Start the frontend development server:
@@ -148,7 +141,6 @@ npm run build
 ### Authentication (`/api/auth`)
 - `POST /api/auth/register` — Register a new user
 - `POST /api/auth/login` — Authenticate with email & password and receive JWT
-- `POST /api/auth/google` — Verify Firebase ID token or Google OAuth token, create/link user, and receive JWT
 - `POST /api/auth/forgot-password` — Password recovery guidance
 - `GET /api/auth/profile` — Get authenticated user profile *(Protected)*
 - `PUT /api/auth/profile` — Update user name and currency *(Protected)*
@@ -189,11 +181,11 @@ npm run build
 
 ### 2. Backend (Render — Free Web Service)
 1. Connect `https://github.com/vijay-odedra/PERSONAL-FINANCE-TRACKER` to Render (`render.yaml` is included) with **Root Directory** set to `server`, **Build Command** `npm install --omit=dev`, **Start Command** `npm start`, **Health Check Path** `/api/health`, and **Free ($0/month)** plan.
-2. Set `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, `FIREBASE_PROJECT_ID=finpulse-5cae1`, and `CLIENT_URL=https://your-vercel-app.vercel.app`.
+2. Set `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, and `CLIENT_URL=https://your-vercel-app.vercel.app`.
 3. Deploy and verify `GET /api/health` returns `{ "success": true, "status": "ok" }`.
 
 ### 3. Frontend (Vercel — Free Hobby Plan)
 1. Import `https://github.com/vijay-odedra/PERSONAL-FINANCE-TRACKER` into Vercel with **Root Directory** set to `client`.
 2. Framework Preset: **Vite** (`npm run build`, output directory `dist`).
-3. Set `VITE_API_URL=https://your-backend-url.onrender.com/api` and your `VITE_FIREBASE_*` keys (and authorize your Vercel domain in Firebase Console → Authentication → Settings → Authorized domains).
+3. Set `VITE_API_URL=https://your-backend-url.onrender.com/api`.
 4. `client/vercel.json` is pre-configured to handle client-side React Router paths cleanly.

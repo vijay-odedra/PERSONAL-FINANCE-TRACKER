@@ -4,7 +4,6 @@ import { BarChart2, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { CURRENCIES } from '../utils/constants';
-import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -183,27 +182,6 @@ export default function RegisterPage() {
             Create Account
           </button>
         </form>
-
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Or sign up with
-          </span>
-          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-        </div>
-
-        <GoogleSignInButton
-          disabled={submitting}
-          currency={form.currency}
-          onSuccess={() => {
-            showToast('Signed in with Google! Welcome to FinPulse.', 'success');
-            navigate('/dashboard', { replace: true });
-          }}
-          onError={(msg) => {
-            setError(msg);
-            showToast(msg, 'error');
-          }}
-        />
 
         <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
           Already have an account?{' '}

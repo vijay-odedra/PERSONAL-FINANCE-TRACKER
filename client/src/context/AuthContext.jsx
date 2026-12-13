@@ -67,12 +67,6 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  const loginWithGoogle = async (payload) => {
-    const { data } = await authAPI.googleLogin(payload);
-    persistSession(data.token, data.user);
-    return data;
-  };
-
   const updateProfile = async (payload) => {
     const { data } = await authAPI.updateProfile(payload);
     setUser(data.user);
@@ -100,7 +94,6 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: Boolean(token && user),
         login,
         register,
-        loginWithGoogle,
         updateProfile,
         refreshProfile,
         logout,
