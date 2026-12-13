@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { signInWithPopup } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { firebaseAuth, googleProvider, isFirebaseConfigured } from '../config/firebase';
 
 const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -50,6 +52,26 @@ function loadGoogleIdentityScript() {
   return gisLoadPromise;
 }
 
+function mapFirebaseAuthError(err) {
+  const code = err?.code || '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Google sign-in popup was closed before completing.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Popup blocked by your browser. Please allow popups for Google Sign-In.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return 'This domain is not authorized in Firebase Authentication → Settings → Authorized domains.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Google Sign-In is disabled in Firebase Console. Enable Google under Authentication → Sign-in method.';
+  }
+  if (code === 'auth/invalid-api-key') {
+    return 'Invalid Firebase API key. Please check VITE_FIREBASE_API_KEY.';
+  }
+  return err?.response?.data?.message || err?.message || 'Google sign-in failed. Please try again.';
+}
+
 function GoogleLogo() {
   return (
     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -87,9 +109,9 @@ export default function GoogleSignInButton({
 
   useEffect(() => {
     mountedRef.current = true;
-    if (googleClientId) {
+    if (!isFirebaseConfigured && googleClientId) {
       loadGoogleIdentityScript().catch(() => {
-        // Script will be retried when user clicks button
+        // Retried on click
       });
     }
     return () => {
@@ -100,9 +122,30 @@ export default function GoogleSignInButton({
   const handleClick = async () => {
     if (processing || disabled) return;
 
+    // 1. Primary flow: Firebase Authentication Google Sign-In (finpulse-5cae1)
+    if (isFirebaseConfigured && firebaseAuth && googleProvider) {
+      setProcessing(true);
+      try {
+        const result = await signInWithPopup(firebaseAuth, googleProvider);
+        const firebaseIdToken = await result.user.getIdToken();
+        const data = await loginWithGoogle({ firebaseIdToken, currency });
+        if (mountedRef.current) {
+          setProcessing(false);
+          onSuccess?.(data);
+        }
+      } catch (err) {
+        if (mountedRef.current) {
+          setProcessing(false);
+          onError?.(mapFirebaseAuthError(err));
+        }
+      }
+      return;
+    }
+
+    // 2. Fallback flow: Direct Google Identity Services OAuth Client ID
     if (!googleClientId) {
       onError?.(
-        'Google Sign-In is not configured yet. Please set VITE_GOOGLE_CLIENT_ID in your environment.'
+        'Google Sign-In is not configured yet. Please add VITE_FIREBASE_API_KEY (from Firebase project finpulse-5cae1) in client/.env.'
       );
       return;
     }

@@ -99,13 +99,19 @@ const login = async (req, res, next) => {
  */
 const googleAuth = async (req, res, next) => {
   try {
-    const { credential, accessToken, currency } = req.body;
+    const { firebaseIdToken, credential, accessToken, currency } = req.body;
 
-    if (!credential && !accessToken) {
-      return next(new ApiError(400, 'Google authentication credential or access token is required.'));
+    if (!firebaseIdToken && !credential && !accessToken) {
+      return next(
+        new ApiError(
+          400,
+          'Google authentication credential, access token, or Firebase ID token is required.'
+        )
+      );
     }
 
     const verifiedProfile = await googleAuthService.verifyGoogleToken({
+      firebaseIdToken,
       credential,
       accessToken,
     });

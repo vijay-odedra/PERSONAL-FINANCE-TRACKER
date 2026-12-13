@@ -1,3 +1,4 @@
+const { generateKeyPairSync } = require('node:crypto');
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
@@ -539,6 +540,94 @@ describe('Personal Finance Tracker API', () => {
       assert.equal(okForgot.statusCode, 200);
     } finally {
       googleAuthService.verifyGoogleToken = originalVerify;
+    }
+  });
+
+  it('cryptographically verifies Firebase RS256 ID tokens for project finpulse-5cae1', async () => {
+    const originalFetch = global.fetch;
+    const prevProjectId = process.env.FIREBASE_PROJECT_ID;
+    process.env.FIREBASE_PROJECT_ID = 'finpulse-5cae1';
+
+    const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    });
+
+    global.fetch = async (url) => {
+      if (String(url).includes('securetoken@system.gserviceaccount.com')) {
+        return {
+          ok: true,
+          headers: new Map([['cache-control', 'public, max-age=3600']]),
+          json: async () => ({ 'test-kid-1': publicKey }),
+        };
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    };
+
+    try {
+      const validFirebaseToken = jwt.sign(
+        {
+          sub: 'firebase-uid-999',
+          user_id: 'firebase-uid-999',
+          email: 'firebase.user@example.com',
+          email_verified: true,
+          name: 'Firebase Google User',
+          picture: 'https://example.com/fb-avatar.png',
+          firebase: {
+            identities: { 'google.com': ['google-oauth-sub-999'] },
+            sign_in_provider: 'google.com',
+          },
+        },
+        privateKey,
+        {
+          algorithm: 'RS256',
+          keyid: 'test-kid-1',
+          audience: 'finpulse-5cae1',
+          issuer: 'https://securetoken.google.com/finpulse-5cae1',
+          expiresIn: '1h',
+        }
+      );
+
+      const res = await request(app)
+        .post('/api/auth/google')
+        .send({ firebaseIdToken: validFirebaseToken });
+
+      assert.equal(res.statusCode, 201);
+      assert.equal(res.body.isNewUser, true);
+      assert.equal(res.body.user.email, 'firebase.user@example.com');
+      assert.equal(res.body.user.authProvider, 'google');
+      assert.equal(res.body.user.profilePicture, 'https://example.com/fb-avatar.png');
+      assert.ok(res.body.token);
+
+      // Wrong project audience must be rejected
+      const wrongAudToken = jwt.sign(
+        {
+          sub: 'firebase-uid-999',
+          email: 'firebase.user@example.com',
+          email_verified: true,
+        },
+        privateKey,
+        {
+          algorithm: 'RS256',
+          keyid: 'test-kid-1',
+          audience: 'wrong-project',
+          issuer: 'https://securetoken.google.com/finpulse-5cae1',
+          expiresIn: '1h',
+        }
+      );
+
+      const badRes = await request(app)
+        .post('/api/auth/google')
+        .send({ firebaseIdToken: wrongAudToken });
+      assert.equal(badRes.statusCode, 401);
+    } finally {
+      global.fetch = originalFetch;
+      if (prevProjectId === undefined) {
+        delete process.env.FIREBASE_PROJECT_ID;
+      } else {
+        process.env.FIREBASE_PROJECT_ID = prevProjectId;
+      }
     }
   });
 });
