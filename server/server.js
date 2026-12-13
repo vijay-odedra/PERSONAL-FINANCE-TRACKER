@@ -14,8 +14,8 @@ const startServer = async () => {
 
     await connectDB();
 
-    const server = app.listen(PORT, () => {
-      console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on 0.0.0.0:${PORT}`);
     });
 
     process.on('unhandledRejection', (err) => {
