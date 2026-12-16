@@ -3,7 +3,8 @@ import axios from 'axios';
 
 // Production API URL from Vercel Environment Variables
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || '/api'
+  import.meta.env.VITE_API_URL ||
+  'https://personal-finance-tracker-3-vafy.onrender.com/api'
 ).replace(/\/+$/, '');
 
 const api = axios.create({
