@@ -1,19 +1,29 @@
-services:
-  - type: web
-    name: personal-finance-tracker-api
-    env: node
-    rootDir: server
-    buildCommand: npm install --omit=dev
-    startCommand: npm start
-    healthCheckPath: /api/health
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        generateValue: true
-      - key: JWT_EXPIRES_IN
-        value: 7d
-      - key: CLIENT_URL
-        sync: false
+# Exported from Render on 2026-12-13T03:15:55Z
+version: "1"
+projects:
+  - name: FinPulse
+    environments:
+      - name: http://localhost:5173/login
+        services:
+          - type: web
+            name: PERSONAL-FINANCE-TRACKER-1
+            runtime: node
+            repo: https://github.com/vijay-odedra/PERSONAL-FINANCE-TRACKER
+            plan: free
+            region: singapore
+            rootDir: server
+            buildCommand: npm install --omit=dev
+            startCommand: npm start
+            healthCheckPath: /api/health
+            autoDeployTrigger: commit
+            envVars:
+              - key: MONGO_URI
+                sync: false
+              - key: NODE_ENV
+                sync: false
+              - key: JWT_EXPIRES_IN
+                sync: false
+              - key: JWT_SECRET
+                sync: false
+              - key: CLIENT_URL
+                sync: false

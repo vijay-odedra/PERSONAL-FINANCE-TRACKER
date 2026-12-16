@@ -1,3 +1,4 @@
+
 const dotenv = require('dotenv');
 dotenv.config();
 
@@ -15,13 +16,16 @@ const startServer = async () => {
     await connectDB();
 
     const server = app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on 0.0.0.0:${PORT}`);
+      console.log(
+        `Server running in ${process.env.NODE_ENV || 'development'} mode on 0.0.0.0:${PORT}`
+      );
     });
 
     process.on('unhandledRejection', (err) => {
       console.error('Unhandled Promise Rejection:', err.message);
       server.close(() => process.exit(1));
     });
+
   } catch (error) {
     console.error('Failed to start server:', error.message);
     process.exit(1);
