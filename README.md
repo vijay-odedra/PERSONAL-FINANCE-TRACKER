@@ -185,6 +185,8 @@ npm run build
 3. Deploy and verify `GET /api/health` returns `{ "success": true, "status": "ok" }`.
 
 ### 3. Frontend (Vercel — Free Hobby Plan)
+
+**Live deployment:** [https://personal-finance-tracker-client-git-main-vijay-odedras-projects.vercel.app/login](https://personal-finance-tracker-client-git-main-vijay-odedras-projects.vercel.app/login)
 1. Import `https://github.com/vijay-odedra/PERSONAL-FINANCE-TRACKER` into Vercel with **Root Directory** set to `client`.
 2. Framework Preset: **Vite** (`npm run build`, output directory `dist`).
 3. Set `VITE_API_URL=https://your-backend-url.onrender.com/api`.
